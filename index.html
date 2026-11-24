@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AVISTO · Aviones de Salta</title>
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#eef3f7">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0e1623">
+<meta name="description" content="Horario de aviones del Aeropuerto de Salta por día, con los mejores ratos para ir a verlos.">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  html{color-scheme:light dark}
+  body{margin:0}
+  img{max-width:100%}
+  [hidden]{display:none!important}
+  :root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+</style>
+</head>
+<body>
+<style>
+  /* Layout: columna única; selector de día + tarjeta de estado + línea de tiempo del día elegido */
+  :root{
+    --bg:#eef3f7; --card:#ffffff; --ink:#15233a; --muted:#5e7088; --line:#d7e0ea; --chip:#e7eef5;
+    --sky:#2b7fd6; --arr:#128a6e; --arr-soft:#d6efe7; --dep:#e07a1f; --dep-soft:#fbe7d2;
+    --now:#d6356b; --good:#128a6e; --good-soft:#dff0ea;
+    --shadow:0 1px 2px rgba(20,40,70,.06),0 6px 18px rgba(20,40,70,.08);
+    --dfont:"Space Grotesk",ui-sans-serif,system-ui,sans-serif;
+    --bfont:"Inter",ui-sans-serif,system-ui,sans-serif;
+  }
+  @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+    --bg:#0e1623; --card:#16212f; --ink:#e8eef6; --muted:#9fb0c4; --line:#263241; --chip:#1e2a3a;
+    --sky:#5aa6ea; --arr:#3cc7a0; --arr-soft:#13352d; --dep:#f0a258; --dep-soft:#39280f;
+    --now:#ff6f9c; --good:#3cc7a0; --good-soft:#12322a;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 22px rgba(0,0,0,.35);
+    color-scheme:dark;
+  }}
+  :root[data-theme="dark"]{
+    --bg:#0e1623; --card:#16212f; --ink:#e8eef6; --muted:#9fb0c4; --line:#263241; --chip:#1e2a3a;
+    --sky:#5aa6ea; --arr:#3cc7a0; --arr-soft:#13352d; --dep:#f0a258; --dep-soft:#39280f;
+    --now:#ff6f9c; --good:#3cc7a0; --good-soft:#12322a;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 22px rgba(0,0,0,.35);
+    color-scheme:dark;
+  }
+  *{box-sizing:border-box}
+  body{background:var(--bg);color:var(--ink);font-family:var(--bfont);line-height:1.45;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:560px;margin:0 auto;
+    padding-left:max(16px,env(safe-area-inset-left,0px));
+    padding-right:max(16px,env(safe-area-inset-right,0px));
+    padding-block:18px 36px}
+  h1{font-family:var(--dfont);font-weight:700;font-size:1.5rem;letter-spacing:.5px;margin:0}
+  .brand{display:flex;justify-content:center;margin-bottom:6px}
+  .brand .logo-img{display:block;width:min(240px,64%);height:auto;border-radius:20px;box-shadow:var(--shadow)}
+  .sub{color:var(--muted);font-size:.82rem;margin:0 0 14px;font-weight:500;text-align:center}
+  .sub b{color:var(--ink)}
+
+  /* Selector de día */
+  .days{display:flex;gap:6px;margin-bottom:14px;overflow-x:auto;-webkit-overflow-scrolling:touch;
+    padding-bottom:4px;scrollbar-width:none}
+  .days::-webkit-scrollbar{display:none}
+  .day{flex:1 0 auto;min-width:44px;border:1px solid var(--line);background:var(--chip);color:var(--muted);
+    border-radius:12px;padding:9px 4px 7px;text-align:center;cursor:pointer;font-family:var(--dfont);font-weight:600;
+    position:relative;transition:transform .05s}
+  .day:active{transform:scale(.96)}
+  .day .dn{font-size:.9rem;line-height:1.1}
+  .day .today-dot{width:5px;height:5px;border-radius:50%;background:var(--now);margin:3px auto 0}
+  .day.sel{background:var(--sky);border-color:transparent;color:#fff}
+  .day.sel .today-dot{background:#fff}
+
+  /* Tarjeta estado */
+  .now-card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 18px 16px;
+    box-shadow:var(--shadow);margin-bottom:14px;position:relative;overflow:hidden}
+  .now-card .eyebrow{font-size:.68rem;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);
+    font-weight:700;margin-bottom:8px;display:flex;align-items:center;gap:7px}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--now);animation:pulse 2.4s infinite}
+  .dot.q{background:var(--sky);animation:none}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(214,53,107,.45)}70%{box-shadow:0 0 0 9px rgba(214,53,107,0)}100%{box-shadow:0 0 0 0 rgba(214,53,107,0)}}
+  @media (prefers-reduced-motion:reduce){.dot{animation:none}}
+  .headline{font-family:var(--dfont);font-size:1.4rem;font-weight:600;text-wrap:balance;margin:2px 0 4px}
+  .headline .big{font-size:1.9rem;font-weight:700}
+  .next-row{display:flex;align-items:center;gap:8px;margin-top:12px;flex-wrap:wrap}
+  .tag{display:inline-flex;align-items:center;gap:6px;font-size:.82rem;font-weight:600;padding:5px 11px;
+    border-radius:999px;font-variant-numeric:tabular-nums}
+  .tag.arr{background:var(--arr-soft);color:var(--arr)}
+  .tag.dep{background:var(--dep-soft);color:var(--dep)}
+  .verdict{font-size:.95rem;font-weight:600;margin-top:4px}
+  .verdict.go{color:var(--good)}
+  .verdict.wait{color:var(--muted)}
+  .stats{display:flex;gap:16px;margin-top:12px;flex-wrap:wrap}
+  .stat{font-size:.8rem;color:var(--muted)}
+  .stat b{display:block;font-family:var(--dfont);font-size:1.15rem;color:var(--ink);font-variant-numeric:tabular-nums}
+
+  .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 22px}
+  .btn{display:flex;flex-direction:column;gap:2px;text-decoration:none;border-radius:14px;padding:12px 14px;
+    border:1px solid var(--line);background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
+  .btn b{font-size:.95rem;font-weight:700}
+  .btn span{font-size:.74rem;color:var(--muted)}
+  .btn.primary{background:linear-gradient(135deg,var(--sky),#1b5fa6);border-color:transparent;color:#fff}
+  .btn.primary span{color:rgba(255,255,255,.85)}
+
+  .section-t{font-family:var(--dfont);font-size:1.02rem;font-weight:600;margin:4px 2px 10px;
+    display:flex;align-items:baseline;gap:8px}
+  .section-t small{font-size:.74rem;color:var(--muted);font-weight:500;font-family:var(--bfont)}
+  .windows{display:flex;flex-direction:column;gap:9px;margin-bottom:24px}
+  .win{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);
+    border-radius:13px;padding:11px 13px;box-shadow:var(--shadow)}
+  .win.active{border-color:var(--good);background:var(--good-soft)}
+  .win .time{font-family:var(--dfont);font-weight:700;font-size:1.02rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .win .meta{flex:1;min-width:0}
+  .win .meta b{font-size:.9rem}
+  .win .meta div{font-size:.76rem;color:var(--muted)}
+  .win .cnt{font-size:.72rem;font-weight:700;color:var(--muted);white-space:nowrap;text-align:right}
+  .win.active .cnt{color:var(--good)}
+
+  .legend{display:flex;gap:16px;margin:0 2px 12px;font-size:.78rem;color:var(--muted);flex-wrap:wrap}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .ic{width:16px;height:16px;border-radius:5px;display:grid;place-items:center;font-size:11px;color:#fff;flex:0 0 auto}
+  .ic.arr{background:var(--arr)}.ic.dep{background:var(--dep)}
+  .timeline{display:flex;flex-direction:column}
+  .ev{display:grid;grid-template-columns:52px 24px 1fr;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+  .ev:first-child{border-top:none}
+  .ev .t{font-family:var(--dfont);font-weight:700;font-size:.98rem;font-variant-numeric:tabular-nums}
+  .ev .k{width:24px;height:24px;border-radius:7px;display:grid;place-items:center;color:#fff;font-size:13px}
+  .ev .k.arr{background:var(--arr)}.ev .k.dep{background:var(--dep)}
+  .ev .d b{font-size:.9rem;font-weight:600}
+  .ev .d small{display:block;font-size:.74rem;color:var(--muted)}
+  .ev.past{opacity:.4}
+  .ev.next-up{background:linear-gradient(90deg,var(--good-soft),transparent);margin:0 -8px;padding:8px;border-radius:10px;border-top-color:transparent}
+  .now-line{display:flex;align-items:center;gap:8px;margin:6px 0;color:var(--now);font-weight:700;font-size:.78rem;letter-spacing:.5px}
+  .now-line::before,.now-line::after{content:"";height:2px;background:var(--now);border-radius:2px;opacity:.5}
+  .now-line::before{width:14px}.now-line::after{flex:1}
+  .foot{margin-top:26px;color:var(--muted);font-size:.74rem;line-height:1.6}
+  .foot b{color:var(--ink)}
+  .theme-btn{position:absolute;top:14px;right:14px;background:transparent;border:1px solid var(--line);color:var(--muted);
+    border-radius:9px;width:32px;height:32px;cursor:pointer;font-size:14px}
+</style>
+
+<div class="wrap">
+  <div class="brand">
+    <img class="logo-img" src="logo.webp" alt="AVISTO — aviones de Salta" width="1254" height="1254">
+  </div>
+  <p class="sub">Aviones en el <b>Aeropuerto de Salta</b> · elegí el día</p>
+
+  <div class="days" id="days"></div>
+
+  <div class="now-card">
+    <button class="theme-btn" id="theme" title="Cambiar tema" aria-label="Cambiar tema">◐</button>
+    <div class="eyebrow" id="eyebrow"><span class="dot" id="dot"></span><span id="clock">—</span></div>
+    <div class="headline" id="headline">Calculando…</div>
+    <div class="verdict" id="verdict"></div>
+    <div class="next-row" id="nextRow"></div>
+    <div class="stats" id="stats" hidden></div>
+  </div>
+
+  <div class="actions">
+    <a class="btn primary" href="https://www.flightradar24.com/airport/sla" target="_blank" rel="noopener">
+      <b>Ver en el mapa ✈</b><span>Aviones en vivo ahora mismo</span></a>
+    <a class="btn" href="https://www.aeropuertosargentina.com/es/vuelos?aeropuerto=SLA" target="_blank" rel="noopener">
+      <b>Estado de hoy</b><span>Tablero oficial · demoras</span></a>
+  </div>
+
+  <div class="section-t">Mejores ratos para ir <small id="winSub">más movimiento seguido</small></div>
+  <div class="windows" id="windows"></div>
+
+  <div class="section-t">El día completo <small>aterrizajes y despegues</small></div>
+  <div class="legend">
+    <span><span class="ic arr">↓</span> Aterriza (llega)</span>
+    <span><span class="ic dep">↑</span> Despega (se va)</span>
+  </div>
+  <div class="timeline" id="timeline"></div>
+
+  <div class="foot">
+    <b>Cómo leerlo.</b> Es el horario de cada día de la semana en Salta. Puede haber cambios de último momento o demoras: antes de salir tocá <b>“Estado de hoy”</b>, y ya en el lugar mirá <b>“Ver en el mapa”</b> para seguir cada avión.<br>
+    Cada avión que aterriza suele despegar de nuevo 40 a 60 min después, así que llegando un rato antes de un aterrizaje ven las dos cosas.
+  </div>
+</div>
+
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>
+(function(){
+  "use strict";
+  var AIR={AR:"Aerolíneas",WJ:"JetSmart",LP:"LATAM",CM:"Copa",FT:"Flyest"};
+  var DNAME=["Domingo","Lunes","Martes","Miércoles","Jueves","Viernes","Sábado"];
+  var DSHORT=["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"];
+  // Horario por día de la semana (0=Dom … 6=Sáb). a=aterriza(llega), d=despega(se va). [hora, tipo, vuelo, ciudad]
+  var DAYS={
+  0:[["04:40","a","LP 2437","Lima"],["05:50","d","LP 2436","Lima"],["07:00","a","AR 1488","Buenos Aires"],["07:35","a","WJ 3022","Buenos Aires"],["08:05","d","AR 1489","Buenos Aires"],["08:20","d","WJ 3507","Neuquén"],["08:55","a","AR 1492","Buenos Aires"],["09:25","d","AR 1581","Córdoba"],["11:05","a","AR 1494","Buenos Aires"],["11:55","d","AR 1495","Buenos Aires"],["12:30","a","AR 1794","Iguazú"],["13:20","d","AR 1795","Iguazú"],["13:40","a","AR 1434","Mendoza"],["13:50","a","WJ 3014","Buenos Aires"],["14:20","d","AR 1435","Mendoza"],["14:35","d","WJ 3015","Buenos Aires"],["14:45","a","AR 1490","Buenos Aires"],["15:35","d","AR 1491","Buenos Aires"],["17:10","a","AR 1498","Buenos Aires"],["17:50","d","AR 1499","Buenos Aires"],["18:10","a","AR 1580","Córdoba"],["18:50","d","AR 1493","Buenos Aires"],["20:25","a","AR 1502","Buenos Aires"],["20:59","a","WJ 3012","Buenos Aires"],["21:05","d","AR 1503","Buenos Aires"],["21:20","a","AR 1500","Buenos Aires"],["21:44","d","WJ 3017","Buenos Aires"],["21:44","d","WJ 3013","Buenos Aires"],["22:10","d","AR 1505","Buenos Aires"],["22:59","a","WJ 3506","Neuquén"],["23:44","d","WJ 3023","Buenos Aires"]],
+  1:[["00:24","a","CM 732","Panamá"],["02:16","d","CM 733","Panamá"],["04:40","a","LP 2437","Lima"],["05:50","d","LP 2436","Lima"],["06:45","d","FT 001","Proyectos Mineros"],["07:14","a","WJ 3018","Buenos Aires"],["07:15","a","AR 1488","Buenos Aires"],["08:05","d","WJ 3505","Neuquén"],["08:05","d","AR 1489","Buenos Aires"],["08:05","a","FT 002","Proyectos Mineros"],["09:05","a","AR 1492","Buenos Aires"],["09:55","d","AR 1581","Córdoba"],["10:05","a","AR 1494","Buenos Aires"],["10:55","d","AR 1495","Buenos Aires"],["11:05","d","FT 003","Proyectos Mineros"],["12:25","a","AR 1496","Buenos Aires"],["12:25","a","FT 0004","Proyectos Mineros"],["13:10","d","AR 1497","Buenos Aires"],["13:40","a","AR 1434","Mendoza"],["14:20","d","AR 1435","Mendoza"],["15:05","a","AR 1490","Buenos Aires"],["15:45","d","AR 1491","Buenos Aires"],["15:55","a","AR 1794","Iguazú"],["16:45","d","AR 1795","Iguazú"],["16:55","a","WJ 3636","Mendoza"],["17:10","a","AR 1498","Buenos Aires"],["17:40","d","WJ 3637","Mendoza"],["17:50","d","AR 1499","Buenos Aires"],["18:10","a","AR 1580","Córdoba"],["18:38","a","WJ 3014","Buenos Aires"],["18:50","d","AR 1493","Buenos Aires"],["19:11","d","WJ 3015","Buenos Aires"],["20:24","a","WJ 3020","Buenos Aires"],["20:30","a","AR 1500","Buenos Aires"],["21:11","d","WJ 3021","Buenos Aires"],["21:20","d","AR 1501","Buenos Aires"],["22:38","a","WJ 3504","Neuquén"],["23:11","d","WJ 3025","Buenos Aires"]],
+  2:[["06:45","d","FT 001","Proyectos Mineros"],["07:14","a","WJ 3016","Buenos Aires"],["07:20","a","AR 1488","Buenos Aires"],["08:05","d","WJ 3017","Buenos Aires"],["08:05","a","FT 002","Proyectos Mineros"],["08:10","d","AR 1489","Buenos Aires"],["08:14","a","WJ 3018","Buenos Aires"],["09:05","d","WJ 3503","Neuquén"],["09:05","a","AR 1492","Buenos Aires"],["09:55","d","AR 1581","Córdoba"],["11:05","d","FT 003","Proyectos Mineros"],["11:40","a","AR 1498","Buenos Aires"],["12:20","d","AR 1509","Rosario"],["12:25","a","FT 0004","Proyectos Mineros"],["12:35","a","AR 1794","Iguazú"],["13:25","d","AR 1795","Iguazú"],["13:30","a","WJ 3022","Buenos Aires"],["14:15","d","WJ 3023","Buenos Aires"],["14:35","a","AR 1434","Mendoza"],["15:25","d","AR 1435","Mendoza"],["15:35","a","AR 1490","Buenos Aires"],["16:25","d","AR 1491","Buenos Aires"],["16:35","a","AR 1508","Rosario"],["17:25","d","AR 1497","Buenos Aires"],["18:15","a","AR 1580","Córdoba"],["18:55","d","AR 1493","Buenos Aires"],["19:25","a","AR 1502","Buenos Aires"],["20:15","d","AR 1503","Buenos Aires"],["20:30","a","AR 1500","Buenos Aires"],["21:20","d","AR 1501","Buenos Aires"],["22:52","a","WJ 3502","Neuquén"],["23:37","d","WJ 3019","Buenos Aires"]],
+  3:[["00:24","a","CM 732","Panamá"],["02:16","d","CM 733","Panamá"],["04:40","a","LP 2437","Lima"],["05:50","d","LP 2436","Lima"],["06:45","d","FT 001","Proyectos Mineros"],["07:10","a","AR 1488","Buenos Aires"],["07:37","a","WJ 3012","Buenos Aires"],["08:05","d","AR 1489","Buenos Aires"],["08:05","a","FT 002","Proyectos Mineros"],["08:22","d","WJ 3505","Neuquén"],["08:55","d","FT 003","Proyectos Mineros"],["09:00","a","AR 1492","Buenos Aires"],["09:55","d","AR 1581","Córdoba"],["10:10","a","WJ 3504","Neuquén"],["10:15","a","AR 1494","Buenos Aires"],["10:15","a","FT 0004","Proyectos Mineros"],["10:55","d","AR 1495","Buenos Aires"],["10:55","d","WJ 3013","Buenos Aires"],["11:05","d","FT 005","Proyectos Mineros"],["12:25","a","FT 006","Proyectos Mineros"],["12:35","a","AR 1496","Buenos Aires"],["13:15","d","AR 1497","Buenos Aires"],["16:54","a","WJ 3014","Buenos Aires"],["17:05","a","AR 1498","Buenos Aires"],["17:39","d","WJ 3015","Buenos Aires"],["17:45","d","AR 1499","Buenos Aires"],["17:55","a","AR 1580","Córdoba"],["18:45","d","AR 1493","Buenos Aires"],["19:49","a","WJ 3636","Mendoza"],["20:05","a","AR 1500","Buenos Aires"],["20:22","d","WJ 3637","Mendoza"],["21:00","d","AR 1501","Buenos Aires"],["21:35","a","WJ 3008","Buenos Aires"],["22:20","d","WJ 3009","Buenos Aires"]],
+  4:[["06:45","d","FT 001","Proyectos Mineros"],["07:20","a","AR 1488","Buenos Aires"],["07:44","a","WJ 3024","Buenos Aires"],["08:00","d","AR 1489","Buenos Aires"],["08:05","a","FT 002","Proyectos Mineros"],["08:29","d","WJ 3503","Neuquén"],["08:55","d","FT 003","Proyectos Mineros"],["09:05","a","AR 1490","Buenos Aires"],["09:35","d","AR 1493","Buenos Aires"],["09:35","a","AR 1492","Buenos Aires"],["10:15","d","AR 1581","Córdoba"],["10:15","a","FT 0004","Proyectos Mineros"],["10:35","a","AR 1494","Buenos Aires"],["11:05","d","FT 005","Proyectos Mineros"],["11:15","d","AR 1495","Buenos Aires"],["11:35","a","AR 1434","Mendoza"],["12:15","d","AR 1435","Mendoza"],["12:25","a","FT 006","Proyectos Mineros"],["12:30","a","AR 1503","Buenos Aires"],["13:20","d","AR 1503","Buenos Aires"],["13:20","d","AR 1502","Buenos Aires"],["13:40","a","AR 1794","Iguazú"],["14:30","d","AR 1795","Iguazú"],["16:30","a","AR 1498","Buenos Aires"],["17:04","a","WJ 3012","Buenos Aires"],["17:10","d","AR 1499","Buenos Aires"],["17:45","a","AR 1580","Córdoba"],["17:49","d","WJ 3013","Buenos Aires"],["18:25","d","AR 1491","Buenos Aires"],["20:14","a","WJ 3014","Buenos Aires"],["20:30","a","AR 1500","Buenos Aires"],["21:00","d","WJ 3015","Buenos Aires"],["21:20","d","AR 1501","Buenos Aires"],["22:15","a","WJ 3502","Neuquén"],["23:00","d","WJ 3025","Buenos Aires"]],
+  5:[["00:24","a","CM 732","Panamá"],["02:16","d","CM 733","Panamá"],["06:45","d","FT 001","Proyectos Mineros"],["07:27","a","WJ 3022","Buenos Aires"],["08:05","a","FT 002","Proyectos Mineros"],["08:12","d","WJ 3505","Neuquén"],["09:10","a","AR 1492","Buenos Aires"],["10:00","d","AR 1581","Córdoba"],["10:20","a","AR 1494","Buenos Aires"],["11:00","d","AR 1495","Buenos Aires"],["11:05","d","FT 003","Proyectos Mineros"],["12:25","a","FT 0004","Proyectos Mineros"],["14:45","a","AR 1490","Buenos Aires"],["15:14","a","WJ 3012","Buenos Aires"],["15:35","d","AR 1491","Buenos Aires"],["15:59","d","WJ 3013","Buenos Aires"],["17:10","a","AR 1498","Buenos Aires"],["17:50","d","AR 1499","Buenos Aires"],["18:15","a","AR 1580","Córdoba"],["18:55","d","AR 1493","Buenos Aires"],["19:10","a","AR 1502","Buenos Aires"],["20:00","d","AR 1503","Buenos Aires"],["20:15","a","AR 1500","Buenos Aires"],["21:15","d","AR 1501","Buenos Aires"],["22:33","a","WJ 3504","Neuquén"],["23:18","d","WJ 3023","Buenos Aires"]],
+  6:[["04:40","a","LP 2437","Lima"],["05:50","d","LP 2436","Lima"],["07:20","a","AR 1488","Buenos Aires"],["07:34","a","WJ 3014","Buenos Aires"],["08:10","d","AR 1489","Buenos Aires"],["08:19","d","WJ 3503","Neuquén"],["09:20","a","AR 1492","Buenos Aires"],["10:10","d","AR 1581","Córdoba"],["10:25","a","AR 1494","Buenos Aires"],["11:15","d","AR 1495","Buenos Aires"],["12:35","a","AR 1794","Iguazú"],["12:40","a","WJ 3502","Neuquén"],["13:25","d","WJ 3015","Buenos Aires"],["13:30","d","AR 1795","Iguazú"],["13:50","a","AR 1508","Rosario"],["14:30","d","AR 1497","Buenos Aires"],["14:50","a","AR 1434","Mendoza"],["15:30","d","AR 1435","Mendoza"],["16:55","a","AR 1498","Buenos Aires"],["17:25","a","AR 1580","Córdoba"],["17:45","d","AR 1509","Rosario"],["18:05","d","AR 1493","Buenos Aires"],["19:25","a","AR 1502","Buenos Aires"],["19:49","a","WJ 3636","Mendoza"],["20:15","d","AR 1503","Buenos Aires"],["20:22","d","WJ 3637","Mendoza"],["20:30","a","AR 1500","Buenos Aires"],["20:49","a","WJ 3010","Buenos Aires"],["21:20","d","AR 1501","Buenos Aires"],["21:34","d","WJ 3011","Buenos Aires"]]
+  };
+
+  function m(s){var p=s.split(":");return +p[0]*60+ +p[1];}
+  function build(di){
+    return DAYS[di].map(function(r){return{min:m(r[0]),t:r[0],kind:r[1]==="a"?"arr":"dep",flight:r[2],code:r[2].split(" ")[0],city:r[3]};})
+      .sort(function(a,b){return a.min-b.min;});
+  }
+  function windows(EV){
+    var w=[],cur=[EV[0]];
+    for(var i=1;i<EV.length;i++){
+      if(EV[i].min-cur[cur.length-1].min<=40)cur.push(EV[i]);
+      else{if(cur.length>=3)w.push(cur);cur=[EV[i]];}
+    }
+    if(cur.length>=3)w.push(cur);
+    return w;
+  }
+  function pad(n){return n<10?"0"+n:""+n;}
+  function dur(mins){if(mins<60)return mins+" min";var h=Math.floor(mins/60),mm=mins%60;return h+" h"+(mm?" "+mm+" min":"");}
+  function label(mn){if(mn<720)return "Media mañana";if(mn<1020)return "Mediodía y siesta";if(mn<1200)return "Tardecita";return "Noche";}
+  var VERB={arr:"aterriza",dep:"despega"};
+
+  var today=new Date().getDay();
+  var sel=today;
+
+  function renderDays(){
+    var c=document.getElementById("days");c.innerHTML="";
+    [1,2,3,4,5,6,0].forEach(function(di){
+      var b=document.createElement("button");
+      b.className="day"+(di===sel?" sel":"");
+      b.innerHTML="<div class='dn'>"+DSHORT[di]+"</div>"+(di===today?"<div class='today-dot'></div>":"<div style='height:5px;margin-top:3px'></div>");
+      b.addEventListener("click",function(){sel=di;renderDays();render();});
+      c.appendChild(b);
+    });
+  }
+
+  function render(){
+    var EV=build(sel);
+    var WINS=windows(EV);
+    var isToday=sel===today;
+    var now=new Date();
+    var nowMin=now.getHours()*60+now.getMinutes();
+
+    var dot=document.getElementById("dot");
+    var clock=document.getElementById("clock");
+    var hl=document.getElementById("headline");
+    var vd=document.getElementById("verdict");
+    var nr=document.getElementById("nextRow");
+    var st=document.getElementById("stats");
+    nr.innerHTML="";
+
+    var arrN=EV.filter(function(e){return e.kind==="arr";}).length;
+    var depN=EV.length-arrN;
+
+    if(isToday){
+      dot.className="dot";
+      clock.textContent="Hoy "+DNAME[sel]+" · "+pad(now.getHours())+":"+pad(now.getMinutes());
+      st.hidden=true;
+      var nextIdx=-1;
+      for(var i=0;i<EV.length;i++){if(EV[i].min>nowMin){nextIdx=i;break;}}
+      var next,wait,tomorrow=false;
+      if(nextIdx===-1){next=EV[0];wait=1440-nowMin+EV[0].min;tomorrow=true;}
+      else{next=EV[nextIdx];wait=next.min-nowMin;}
+      var inWin=null;
+      for(var k=0;k<WINS.length;k++){var s=WINS[k][0].min,e=WINS[k][WINS[k].length-1].min;if(nowMin>=s-5&&nowMin<=e+15){inWin=WINS[k];break;}}
+      hl.innerHTML=tomorrow?("Hoy ya no hay más. <br>Mañana arranca "+next.t):("Próximo avión en <span class='big'>"+dur(wait)+"</span>");
+      if(inWin&&!tomorrow){vd.className="verdict go";vd.textContent="¡Buen momento! Ahora es un rato movido.";}
+      else if(wait<=20&&!tomorrow){vd.className="verdict go";vd.textContent="Está por venir uno. Buen momento para ir.";}
+      else{vd.className="verdict wait";vd.textContent=tomorrow?"Mejor volver temprano.":"Ahora hay poca actividad. Fijate los mejores ratos.";}
+      var start=tomorrow?0:nextIdx,showN=tomorrow?3:Math.min(3,EV.length-nextIdx);
+      for(var j=0;j<showN;j++){var e2=EV[(start+j)%EV.length];var sp=document.createElement("span");sp.className="tag "+e2.kind;sp.innerHTML=(e2.kind==="arr"?"↓ ":"↑ ")+e2.t+" · "+VERB[e2.kind]+" ("+e2.city+")";nr.appendChild(sp);}
+    }else{
+      dot.className="dot q";
+      clock.textContent=DNAME[sel];
+      hl.innerHTML=DNAME[sel]+" · <span class='big'>"+EV.length+"</span> aviones";
+      vd.className="verdict wait";
+      vd.textContent="Primero "+EV[0].t+" · último "+EV[EV.length-1].t+". Mirá los mejores ratos abajo.";
+      st.hidden=false;
+      st.innerHTML="<div class='stat'><b>"+arrN+"</b>aterrizan</div><div class='stat'><b>"+depN+"</b>despegan</div>";
+    }
+
+    // ventanas
+    var wc=document.getElementById("windows");wc.innerHTML="";
+    document.getElementById("winSub").textContent=isToday?"hoy, "+DNAME[sel].toLowerCase():DNAME[sel]+", más movimiento seguido";
+    var top=WINS.slice().sort(function(a,b){return b.length-a.length;}).slice(0,3).sort(function(a,b){return a[0].min-b[0].min;});
+    top.forEach(function(win){
+      var s=win[0],e=win[win.length-1];
+      var active=isToday&&nowMin>=s.min-5&&nowMin<=e.min+15;
+      var a=win.filter(function(x){return x.kind==="arr";}).length;
+      var el=document.createElement("div");el.className="win"+(active?" active":"");
+      el.innerHTML="<div class='time'>"+s.t+"<br>"+e.t+"</div><div class='meta'><b>"+label(s.min)+"</b><div>"+a+" aterrizan · "+(win.length-a)+" despegan</div></div><div class='cnt'>"+(active?"▶ ahora":win.length+" aviones")+"</div>";
+      wc.appendChild(el);
+    });
+
+    // línea de tiempo
+    var tl=document.getElementById("timeline");tl.innerHTML="";
+    var placedNow=false,nextIdx2=-1;
+    if(isToday)for(var q=0;q<EV.length;q++){if(EV[q].min>nowMin){nextIdx2=q;break;}}
+    EV.forEach(function(e,idx){
+      if(isToday&&!placedNow&&e.min>nowMin){var nl=document.createElement("div");nl.className="now-line";nl.textContent="AHORA "+pad(now.getHours())+":"+pad(now.getMinutes());tl.appendChild(nl);placedNow=true;}
+      var row=document.createElement("div");
+      var past=isToday&&e.min<=nowMin;
+      row.className="ev"+(past?" past":"")+(idx===nextIdx2?" next-up":"");
+      row.innerHTML="<div class='t'>"+e.t+"</div><div class='k "+e.kind+"'>"+(e.kind==="arr"?"↓":"↑")+"</div><div class='d'><b>"+VERB[e.kind].charAt(0).toUpperCase()+VERB[e.kind].slice(1)+(e.kind==="arr"?" de ":" a ")+e.city+"</b><small>"+(AIR[e.code]||e.code)+" · "+e.flight+"</small></div>";
+      tl.appendChild(row);
+    });
+    if(isToday&&!placedNow){var nl2=document.createElement("div");nl2.className="now-line";nl2.style.color="var(--muted)";nl2.textContent="AHORA — ya pasaron todos";tl.appendChild(nl2);}
+  }
+
+  try{var saved=localStorage.getItem("avisto-theme");if(saved)document.documentElement.setAttribute("data-theme",saved);}catch(e){}
+  document.getElementById("theme").addEventListener("click",function(){
+    var cur=document.documentElement.getAttribute("data-theme");
+    var isDark=cur?cur==="dark":matchMedia("(prefers-color-scheme: dark)").matches;
+    var nx=isDark?"light":"dark";
+    document.documentElement.setAttribute("data-theme",nx);
+    try{localStorage.setItem("avisto-theme",nx);}catch(e){}
+  });
+
+  renderDays();render();
+  setInterval(function(){if(sel===today)render();},30000);
+  document.addEventListener("visibilitychange",function(){if(!document.hidden){today=new Date().getDay();render();}});
+})();
+</script>
+
+<script>
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){
+  navigator.serviceWorker.register('sw.js').catch(function(){});
+}
+</script>
+</body>
+</html>
