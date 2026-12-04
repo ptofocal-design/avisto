@@ -91,13 +91,21 @@
   .stat{font-size:.8rem;color:var(--muted)}
   .stat b{display:block;font-family:var(--dfont);font-size:1.15rem;color:var(--ink);font-variant-numeric:tabular-nums}
 
-  .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 22px}
+  .actions{display:grid;grid-template-columns:1fr;gap:10px;margin:14px 0 22px}
   .btn{display:flex;flex-direction:column;gap:2px;text-decoration:none;border-radius:14px;padding:12px 14px;
     border:1px solid var(--line);background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
   .btn b{font-size:.95rem;font-weight:700}
   .btn span{font-size:.74rem;color:var(--muted)}
   .btn.primary{background:linear-gradient(135deg,var(--sky),#1b5fa6);border-color:transparent;color:#fff}
   .btn.primary span{color:rgba(255,255,255,.85)}
+  .hero-map{display:flex;align-items:center;gap:14px;justify-content:center;text-decoration:none;
+    border-radius:16px;padding:16px 18px;margin:2px 0 16px;
+    background:linear-gradient(135deg,var(--sky),#1b5fa6);color:#fff;border:1px solid transparent;
+    box-shadow:0 10px 24px rgba(27,95,166,.34)}
+  .hero-map:active{transform:translateY(1px)}
+  .hero-map .big{font-size:1.8rem;line-height:1}
+  .hero-map .ht b{font-size:1.12rem;font-weight:800;display:block}
+  .hero-map .ht small{font-size:.74rem;color:rgba(255,255,255,.88)}
 
   .section-t{font-family:var(--dfont);font-size:1.02rem;font-weight:600;margin:4px 2px 10px;
     display:flex;align-items:baseline;gap:8px}
@@ -142,6 +150,10 @@
   </div>
   <p class="sub">Aviones en el <b>Aeropuerto de Salta</b> · elegí el día</p>
 
+  <a class="hero-map" href="https://www.flightradar24.com/airport/sla" target="_blank" rel="noopener">
+    <span class="big">✈</span>
+    <span class="ht"><b>Ver aviones en el mapa</b><small>En vivo ahora mismo · lo más certero</small></span></a>
+
   <div class="days" id="days"></div>
 
   <div class="now-card">
@@ -154,8 +166,6 @@
   </div>
 
   <div class="actions">
-    <a class="btn primary" href="https://www.flightradar24.com/airport/sla" target="_blank" rel="noopener">
-      <b>Ver en el mapa ✈</b><span>Aviones en vivo ahora mismo</span></a>
     <a class="btn" href="https://www.aeropuertosargentina.com/es/vuelos?aeropuerto=SLA" target="_blank" rel="noopener">
       <b>Estado de hoy</b><span>Tablero oficial · demoras</span></a>
   </div>
@@ -171,7 +181,7 @@
   <div class="timeline" id="timeline"></div>
 
   <div class="foot">
-    <b>Cómo leerlo.</b> Es el horario de cada día de la semana en Salta. Puede haber cambios de último momento o demoras: antes de salir tocá <b>“Estado de hoy”</b>, y ya en el lugar mirá <b>“Ver en el mapa”</b> para seguir cada avión.<br>
+    <b>Cómo leerlo.</b> Es el horario de cada día de la semana en Salta. Puede haber cambios de último momento o demoras: antes de salir tocá <b>“Estado de hoy”</b>, y ya en el lugar mirá el <b>mapa en vivo</b> para seguir cada avión.<br>
     Cada avión que aterriza suele despegar de nuevo 40 a 60 min después, así que llegando un rato antes de un aterrizaje ven las dos cosas.<br>
     <span style="opacity:.7">Horario del tablero oficial de Aeropuertos Argentina (datos del 4-dic-2026). El horario puede cambiar con el tiempo.</span>
   </div>
